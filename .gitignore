@@ -1,0 +1,40 @@
+# Local Terraform directories and state
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl.bak
+.terraform.tfstate.lock.info
+
+# Sensitive variables, credentials, and keys
+*.pem
+*.key
+.env
+.env.*
+secret*.tfvars
+*.secret.tfvars
+terraform.tfvars
+*.auto.tfvars
+
+# Crash logs and override files
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Internal planning, execution, assignment, and progress logs (keep untracked)
+ASSIGNMENT.md
+EXECUTION_PLAN.md
+PROGRESS_LOG.md
+DAY-*.md
+*_PLAN.md
+*-PLAN.md
+*_LOG.md
+*-LOG.md
+*_GUIDE.md
+*-GUIDE.md
+
+# OS and local editor files
+.DS_Store
+Thumbs.db
