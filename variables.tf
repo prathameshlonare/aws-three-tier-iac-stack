@@ -65,3 +65,99 @@ variable "enable_nat_gateway" {
   type        = bool
   default     = false
 }
+
+variable "s3_force_destroy" {
+  description = "Allow deleting a non-empty artifacts bucket on destroy."
+  type        = bool
+  default     = false
+}
+
+variable "db_instance_class" {
+  description = "RDS instance class."
+  type        = string
+  default     = "db.t3.micro"
+}
+
+variable "db_allocated_storage" {
+  description = "RDS storage size in GiB."
+  type        = number
+  default     = 20
+}
+
+variable "db_name" {
+  description = "Initial RDS MySQL database name."
+  type        = string
+  default     = "appdb"
+}
+
+variable "db_username" {
+  description = "RDS master username."
+  type        = string
+  default     = "admin"
+}
+
+variable "multi_az" {
+  description = "Deploy RDS across multiple Availability Zones."
+  type        = bool
+  default     = false
+}
+
+variable "backup_retention_period" {
+  description = "RDS automated backup retention days."
+  type        = number
+  default     = 0
+}
+
+variable "skip_final_snapshot" {
+  description = "Skip final RDS snapshot on destroy."
+  type        = bool
+  default     = true
+}
+
+variable "deletion_protection" {
+  description = "Enable RDS deletion protection."
+  type        = bool
+  default     = false
+}
+
+variable "app_port" {
+  description = "TCP port on which the application serves HTTP."
+  type        = number
+  default     = 80
+}
+
+variable "instance_type" {
+  description = "EC2 instance type for the Auto Scaling Group."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "asg_min_size" {
+  description = "Minimum number of EC2 instances in the ASG."
+  type        = number
+  default     = 1
+}
+
+variable "asg_desired_capacity" {
+  description = "Desired number of EC2 instances in the ASG."
+  type        = number
+  default     = 1
+}
+
+variable "asg_max_size" {
+  description = "Maximum number of EC2 instances in the ASG."
+  type        = number
+  default     = 2
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch Log Group retention period in days."
+  type        = number
+  default     = 7
+}
+
+variable "alert_email" {
+  description = "Optional SNS email endpoint for CloudWatch alarms."
+  type        = string
+  default     = ""
+}
