@@ -39,6 +39,9 @@ terraform plan -var-file="environments/dev.tfvars"
 # Live deploy (enables single NAT Gateway so private EC2 user_data can install packages)
 terraform apply -var-file="environments/dev.tfvars" -var="enable_nat_gateway=true"
 
+# Optional: subscribe an email address to the SNS alarms topic
+# terraform apply -var-file="environments/dev.tfvars" -var="enable_nat_gateway=true" -var="alert_email=you@example.com"
+
 # Smoke test
 ALB_URL=$(terraform output -raw alb_url)
 curl -i "$ALB_URL/health"
@@ -92,6 +95,7 @@ terraform destroy -var-file="environments/dev.tfvars" -var="enable_nat_gateway=t
 | **Private Compute + NAT Toggle** | `private_subnet_ids` + `enable_nat_gateway` | Zero public IPs on EC2; `dev.tfvars` defaults NAT to `false` (`$0`) and toggles `true` only during live apply tests. |
 | **Environments** | `dev.tfvars` & `prod.tfvars` | Keeps environment differences explicit in code review with non-overlapping CIDRs (`10.0.0.0/16` vs `10.1.0.0/16`). |
 | **Database & Secrets** | MySQL 8.0 + SSM `SecureString` | Single-AZ `db.t3.micro` across a 2-AZ subnet group fits Free Tier; SSM costs `$0` vs `$0.40/secret/mo` for Secrets Manager. |
+| **S3 Artifacts Storage** | Public access block + AES256 + lifecycle | Blocks all public ACLs/policies, enforces SSE-S3 encryption, expires noncurrent versions after 30 days and incomplete multipart uploads after 7 days, with EC2 IAM access scoped to this bucket ARN. |
 | **Remote State Locking** | S3 + `use_lockfile = true` | Atomic `.tflock` conditional writes (`If-None-Match: *`) with `$0` DynamoDB overhead. |
 | **EC2 Hardening** | IMDSv2 (`http_tokens = "required"`) + SSM | Blocks SSRF credential theft and removes SSH port `22` and bastion hosts. |
 | **ASG Health Checks** | `health_check_type = "ELB"`, `grace_period = 180` | Replaces instances when `/health` fails, while letting `user_data` finish package installs. |
@@ -147,7 +151,7 @@ aws ec2 describe-addresses --region eu-north-1
 
 Verified end to end in `eu-north-1` (`50` created -> verified live -> `50` destroyed -> CLI cleanup returned `[]`):
 - `GET /health` -> `200 OK`; `GET /` incremented `rds_total_visits` (`1` -> `5`) from EC2 (`eu-north-1a`, private IP `10.0.11.150`, `PublicIpAddress: null`, `HttpTokens: required`) to RDS (`eu-north-1b`).
-- S3 object `instances/i-0f2caf0b94df4e290.txt`, CloudWatch Log stream `/aws/ec2/<project>-<env>-app`, and `3/3` CloudWatch alarms (`OK`) verified live.
+- S3 object `instances/i-0f2caf0b94df4e290.txt`, CloudWatch Log group `/aws/ec2/<project>-<env>-app` (with per-instance streams), and `3/3` CloudWatch alarms (`OK`) verified live.
 
 | Verification | Capture |
 | :--- | :--- |
@@ -169,6 +173,7 @@ Verified end to end in `eu-north-1` (`50` created -> verified live -> `50` destr
 - **HTTP only on ALB**: Port `80` listener avoids requiring a registered domain and ACM certificate.
 - **Single NAT Gateway (`azs[0]`)**: Halves test-window NAT cost (`~$0.045/hr` vs `~$0.09/hr`) at the expense of single-AZ egress resilience in `dev`.
 - **Single-AZ RDS in `dev`**: `multi_az = false` keeps `dev` Free-Tier eligible (`prod.tfvars` sets `multi_az = true`, `backup_retention_period = 7`, `deletion_protection = true`).
+- **SNS email subscription disabled by default**: `alert_email` defaults to `""` in `dev.tfvars` and `prod.tfvars` so `apply` does not leave pending confirmation emails; pass `-var="alert_email=you@example.com"` to enable email delivery.
 - **Plaintext secret in state**: `random_password.db.result` sits in `terraform.tfstate`; restrict S3 state bucket IAM permissions or migrate to Terraform `1.11+` `password_wo` + `ephemeral` values.
 
 ### Cost Breakdown (`dev`)
