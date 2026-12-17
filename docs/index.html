@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three-Tier AWS Terraform Stack | Prathamesh Lonare</title>
+  <meta name="description" content="Modular 7-module AWS multi-tier Terraform stack (ALB, private EC2 ASG, RDS MySQL 8.0, S3, SSM, CloudWatch) in eu-north-1 with native S3 .tflock locking and $0 idle cost.">
+  <link rel="canonical" href="https://prathameshlonare.github.io/aws-three-tier-iac-stack/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Three-Tier AWS Terraform Stack | Prathamesh Lonare">
+  <meta property="og:description" content="Modular 7-module AWS multi-tier Terraform stack (ALB, private EC2 ASG, RDS MySQL 8.0, S3, SSM, CloudWatch) in eu-north-1 with native S3 .tflock locking and $0 idle cost.">
+  <meta property="og:url" content="https://prathameshlonare.github.io/aws-three-tier-iac-stack/">
+  <meta property="og:image" content="https://prathameshlonare.github.io/aws-three-tier-iac-stack/assets/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="./assets/fonts/SpaceGrotesk-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/JetBrainsMono-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/site.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f1419'/%3E%3Crect x='3' y='3' width='10' height='10' fill='%2334d399'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#" class="brand-mark" aria-label="aws-three-tier-iac-stack home">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-short">iac</span>
+        <span class="brand-full">aws-three-tier-iac-stack</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a href="#playground">Sandbox</a>
+        <a href="#lifecycle">Lifecycle</a>
+        <a href="#modules">Modules</a>
+        <a href="#proofs">Proofs</a>
+        <a href="https://github.com/prathameshlonare/aws-three-tier-iac-stack" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <!-- HERO: Architectural Summary + Live Topology / Capture Stage -->
+    <section class="hero-section" aria-label="Infrastructure overview">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1 class="hero-title">Three-Tier AWS Stack</h1>
+          <p class="hero-sub">Seven isolated Terraform modules in Stockholm (eu-north-1): public ALB, private EC2 ASG, RDS MySQL 8.0, native S3 .tflock locking, and zero idle cost.</p>
+
+          <dl class="spec-list">
+            <div class="spec-row">
+              <dt>Verified live run</dt>
+              <dd>50 resources created &amp; destroyed</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Host access boundary</dt>
+              <dd>IMDSv2 + SSM only (0 SSH)</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Dev idle cost</dt>
+              <dd>$0.00/mo (NAT off, native .tflock)</dd>
+            </div>
+          </dl>
+
+          <div class="hero-actions">
+            <a href="#playground" class="btn-primary">Open Live Sandbox</a>
+            <a href="#proofs" class="link-secondary">View 8 AWS Console Captures</a>
+          </div>
+        </div>
+
+        <div class="stage-card">
+          <div class="stage-bar">
+            <span class="stage-label" id="mosaic-label">eu-north-1 topology (7 modules)</span>
+            <div class="stage-tabs">
+              <button type="button" class="tab-btn is-active" id="btn-show-svg">Architecture Map</button>
+              <button type="button" class="tab-btn" id="btn-show-live">Live JSON Capture</button>
+            </div>
+          </div>
+          <div class="stage-viewport" id="stage-viewport">
+            <button type="button" class="stage-expand-btn" id="stage-expand-btn" aria-label="Expand current diagram or capture">
+              <img
+                src="./assets/architecture.svg"
+                alt="Multi-tier AWS Terraform architecture diagram showing public ALB, toggleable NAT Gateway, private EC2 ASG, private RDS MySQL 8.0, S3, SSM, and CloudWatch"
+                class="stage-img stage-img-wipe"
+                id="mosaic-img"
+                width="1120"
+                height="620"
+              >
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: Interactive Stack Sandbox (62/38 split on desktop) -->
+    <section class="page-section" id="playground">
+      <div class="section-head">
+        <h2>Interactive Stack Sandbox</h2>
+        <p>All 50 live AWS resources were torn down after verification to hold costs at zero. Switch variable files, toggle the NAT Gateway, hit live endpoints, or simulate an EC2 termination below.</p>
+      </div>
+
+      <div class="split-console">
+        <div class="console-rail">
+          <div class="ctrl-list">
+            <div class="ctrl-row ctrl-row-wide">
+              <span class="ctrl-label">Variable file</span>
+              <div class="ctrl-group">
+                <button type="button" class="ctrl-btn is-active" id="btn-env-dev">dev.tfvars</button>
+                <button type="button" class="ctrl-btn" id="btn-env-prod">prod.tfvars</button>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">NAT Gateway</span>
+              <div class="ctrl-group">
+                <button type="button" class="ctrl-btn" id="btn-nat-toggle">NAT: off ($0)</button>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Terraform plan</span>
+              <div class="ctrl-group">
+                <button type="button" class="ctrl-btn" id="btn-plan">Plan Diff</button>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Write RDS + S3</span>
+              <div class="ctrl-group">
+                <button type="button" class="ctrl-btn is-active" id="btn-visit">GET /</button>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Health probe</span>
+              <div class="ctrl-group">
+                <button type="button" class="ctrl-btn" id="btn-health">GET /health</button>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Fault drill</span>
+              <div class="ctrl-group">
+                <button type="button" class="ctrl-btn ctrl-btn-warn" id="btn-failover">Kill EC2</button>
+              </div>
+            </div>
+
+            <div class="ctrl-row">
+              <span class="ctrl-label">Sandbox state</span>
+              <div class="ctrl-group">
+                <button type="button" class="ctrl-btn" id="btn-reset">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="rail-note" id="rail-cost-note">
+            Dev idle dry-run: $0.00/mo with NAT disabled. Toggle NAT true during live test windows (~$0.045/hr + ~$0.005/hr EIP).
+          </p>
+        </div>
+
+        <div class="console-stage">
+          <div class="topo-row" id="topo-row">
+            <div class="topo-node is-ok">
+              <span class="topo-node-name">Public ALB</span>
+              <span class="topo-node-meta" id="topo-alb">HTTP :80 -> /health</span>
+            </div>
+            <div class="topo-node is-ok" id="topo-ec2-box">
+              <span class="topo-node-name">Private EC2 ASG</span>
+              <span class="topo-node-meta" id="topo-ec2">10.0.11.150 · IMDSv2</span>
+            </div>
+            <div class="topo-node is-ok">
+              <span class="topo-node-name">RDS MySQL 8.0</span>
+              <span class="topo-node-meta" id="topo-rds">5 visits · :3306</span>
+            </div>
+            <div class="topo-node is-ok">
+              <span class="topo-node-name">S3 + SSM</span>
+              <span class="topo-node-meta" id="topo-s3">1 marker · SecureString</span>
+            </div>
+            <div class="topo-node topo-node-wide" id="topo-nat-box">
+              <span class="topo-node-name">NAT + Alarms</span>
+              <span class="topo-node-meta" id="topo-nat">NAT off · 3/3 OK</span>
+            </div>
+          </div>
+
+          <div class="code-cmd"><code id="console-cmd">$ curl -i http://offshore-mitra-dev-alb.eu-north-1.elb.amazonaws.com/</code></div>
+
+          <pre class="code-screen" id="console-out"></pre>
+
+          <div class="console-foot">
+            <span id="console-status">CloudWatch stream: /aws/ec2/offshore-mitra-dev-app</span>
+            <a href="https://github.com/prathameshlonare/aws-three-tier-iac-stack/blob/main/scripts/user_data.sh.tftpl" target="_blank" rel="noopener">Inspect user_data.sh.tftpl</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Deployment & Recovery Lifecycle + RCA Replay -->
+    <section class="page-section" id="lifecycle">
+      <div class="section-head">
+        <h2>Deployment and Lock Recovery Lifecycle</h2>
+        <p>From zero-cost dry-run plan to live verification, S3 conditional lock recovery during a DNS outage, and verified AWS CLI teardown.</p>
+      </div>
+
+      <div class="lifecycle-grid">
+        <div class="lifecycle-step">
+          <div class="step-head">
+            <h3>Dry-run plan</h3>
+            <span class="step-num">1/4</span>
+          </div>
+          <pre class="step-code">env: dev.tfvars
+nat_gateway: false
+cost: $0.00 / mo</pre>
+          <p class="step-clause">50 resources planned in 10.0.0.0/16.</p>
+        </div>
+
+        <div class="lifecycle-step">
+          <div class="step-head">
+            <h3>Live verification</h3>
+            <span class="step-num">2/4</span>
+          </div>
+          <pre class="step-code">nat_gateway: true
+GET /health -> 200
+rds_total_visits: 5</pre>
+          <p class="step-clause">S3 marker and 3 alarms verified.</p>
+        </div>
+
+        <div class="lifecycle-step is-highlight">
+          <div class="step-head">
+            <h3>Stale .tflock recovery</h3>
+            <span class="step-num">3/4</span>
+          </div>
+          <pre class="step-code">412 PreconditionFailed
+force-unlock 71591b52
+state push errored.tfstate</pre>
+          <p class="step-clause">Zero resources recreated after DNS drop.</p>
+        </div>
+
+        <div class="lifecycle-step">
+          <div class="step-head">
+            <h3>Clean teardown</h3>
+            <span class="step-num">4/4</span>
+          </div>
+          <pre class="step-code">terraform destroy: 50
+aws elbv2/rds/nat: []
+idle bill: $0.00</pre>
+          <p class="step-clause">Confirmed empty via AWS CLI audit.</p>
+        </div>
+      </div>
+
+      <div class="rca-box">
+        <div class="rca-controls">
+          <h3>Incident Replay from RCA.md</h3>
+          <p>During the live run, a local DNS failure interrupted S3 state upload after all 50 resources finished creating. Step through the exact recovery commands.</p>
+        </div>
+        <div class="rca-stage">
+          <pre class="code-screen" id="rca-screen"></pre>
+          <div class="rca-nav">
+            <button type="button" class="ctrl-btn" id="rca-prev">Previous</button>
+            <button type="button" class="btn-dark-accent" id="rca-next">Next Step (1 / 5)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Seven Isolated Modules -->
+    <section class="page-section" id="modules">
+      <div class="section-head">
+        <h2>Seven Isolated Modules</h2>
+        <p>Select any module or environment profile to inspect its exact AWS resources, IAM boundaries, and Terraform outputs.</p>
+      </div>
+
+      <div class="tiles-board" id="modules-board" role="tablist" aria-label="Terraform modules">
+        <button type="button" class="mod-tile is-selected" data-mod="vpc" role="tab" aria-selected="true">
+          <span class="mod-name">modules/vpc</span>
+          <p class="mod-summary">for_each 2-AZ subnets and toggleable NAT</p>
+        </button>
+
+        <button type="button" class="mod-tile" data-mod="s3" role="tab" aria-selected="false">
+          <span class="mod-name">modules/s3</span>
+          <p class="mod-summary">AES256 artifacts bucket and 30d lifecycle</p>
+        </button>
+
+        <button type="button" class="mod-tile" data-mod="rds" role="tab" aria-selected="false">
+          <span class="mod-name">modules/rds</span>
+          <p class="mod-summary">Private MySQL 8.0 and SSM SecureString</p>
+        </button>
+
+        <button type="button" class="mod-tile" data-mod="iam" role="tab" aria-selected="false">
+          <span class="mod-name">modules/iam</span>
+          <p class="mod-summary">Exact-ARN EC2 policy and SSM Core</p>
+        </button>
+
+        <button type="button" class="mod-tile" data-mod="alb" role="tab" aria-selected="false">
+          <span class="mod-name">modules/alb</span>
+          <p class="mod-summary">Public HTTP listener and /health target group</p>
+        </button>
+
+        <button type="button" class="mod-tile" data-mod="compute" role="tab" aria-selected="false">
+          <span class="mod-name">modules/compute</span>
+          <p class="mod-summary">IMDSv2 AL2023 ASG with ELB health checks</p>
+        </button>
+
+        <button type="button" class="mod-tile" data-mod="observability" role="tab" aria-selected="false">
+          <span class="mod-name">modules/observability</span>
+          <p class="mod-summary">7d CloudWatch logs and 3 SNS alarms</p>
+        </button>
+
+        <button type="button" class="mod-tile" data-mod="environments" role="tab" aria-selected="false">
+          <span class="mod-name">environments &amp; backend</span>
+          <p class="mod-summary">10.0.0.0/16 vs 10.1.0.0/16, CI, and .tflock</p>
+        </button>
+      </div>
+
+      <div class="mod-detail-drawer" id="mod-drawer" role="tabpanel" aria-live="polite"></div>
+    </section>
+
+    <!-- SECTION 4: Unified Uncropped AWS Console Proofs -->
+    <section class="page-section" id="proofs">
+      <div class="section-head">
+        <h2>Verified AWS Console Captures</h2>
+        <p>Every capture below is from the live eu-north-1 apply prior to teardown. Select any frame to inspect full resolution.</p>
+      </div>
+
+      <div class="proof-grid">
+        <button type="button" class="proof-tile" data-shot="0">
+          <img src="./assets/screenshots/01-alb-app-json-response.webp" alt="ALB GET slash JSON response showing rds_total_visits 5" loading="lazy">
+          <span class="proof-tile-cap">01 · ALB GET / JSON (5 RDS visits)</span>
+        </button>
+
+        <button type="button" class="proof-tile" data-shot="1">
+          <img src="./assets/screenshots/02-alb-target-group-healthy.webp" alt="ALB Target Group showing 1 healthy EC2 target" loading="lazy">
+          <span class="proof-tile-cap">02 · ALB Target Group: 1 healthy EC2</span>
+        </button>
+
+        <button type="button" class="proof-tile" data-shot="2">
+          <img src="./assets/screenshots/03-rds-mysql-summary.webp" alt="RDS MySQL 8.0 instance Available in eu-north-1b" loading="lazy">
+          <span class="proof-tile-cap">03 · RDS MySQL 8.0.46 Available</span>
+        </button>
+
+        <button type="button" class="proof-tile" data-shot="3">
+          <img src="./assets/screenshots/04-rds-mysql-configuration.webp" alt="RDS MySQL configuration with 20 GiB encrypted gp2 storage" loading="lazy">
+          <span class="proof-tile-cap">04 · RDS Encrypted 20 GiB gp2</span>
+        </button>
+
+        <button type="button" class="proof-tile" data-shot="4">
+          <img src="./assets/screenshots/05-cloudwatch-alarms-ok.webp" alt="Three CloudWatch alarms in OK state" loading="lazy">
+          <span class="proof-tile-cap">05 · CloudWatch: 3/3 alarms OK</span>
+        </button>
+
+        <button type="button" class="proof-tile" data-shot="5">
+          <img src="./assets/screenshots/06-cloudwatch-application-map.webp" alt="CloudWatch Application Map showing ALB telemetry" loading="lazy">
+          <span class="proof-tile-cap">06 · CloudWatch Application Map</span>
+        </button>
+
+        <button type="button" class="proof-tile" data-shot="6">
+          <img src="./assets/screenshots/07-cloudwatch-infrastructure.webp" alt="CloudWatch infrastructure view for ASG and ALB" loading="lazy">
+          <span class="proof-tile-cap">07 · CloudWatch ASG &amp; ALB Topology</span>
+        </button>
+
+        <button type="button" class="proof-tile" data-shot="7">
+          <img src="./assets/screenshots/08-s3-artifacts-object.webp" alt="S3 object written by private EC2 instance" loading="lazy">
+          <span class="proof-tile-cap">08 · S3 Marker via Scoped IAM</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-top-grid">
+        <div class="footer-lead">
+          <h2 class="footer-statement">50 resources. Verified and destroyed.</h2>
+          <p>Zero idle AWS footprint in eu-north-1. Inspect the 7 isolated HCL modules, Terraform CI checks, and S3 .tflock recovery report.</p>
+        </div>
+
+        <div class="footer-actions-panel">
+          <div class="copy-cmd-box">
+            <code id="clone-cmd">git clone https://github.com/prathameshlonare/aws-three-tier-iac-stack.git</code>
+            <button type="button" class="copy-btn" id="btn-copy-clone">Copy</button>
+          </div>
+          <a href="https://github.com/prathameshlonare/aws-three-tier-iac-stack" target="_blank" rel="noopener" class="btn-dark-accent footer-repo-btn">Open GitHub Repository ↗</a>
+        </div>
+      </div>
+
+      <div class="footer-telemetry" aria-label="Verified infrastructure status">
+        <span class="telemetry-pill is-live"><span class="pulse-dot" aria-hidden="true"></span>eu-north-1: 0 active resources ($0.00/mo)</span>
+        <span class="telemetry-pill">CI: fmt + validate + tflint</span>
+        <span class="telemetry-pill">State: S3 native .tflock</span>
+      </div>
+
+      <div class="footer-bar">
+        <div class="footer-identity">
+          <span>Prathamesh Lonare</span>
+          <button type="button" class="footer-email-btn" id="btn-copy-email" title="Copy email address">prathameshlonare9@gmail.com</button>
+        </div>
+        <nav class="footer-links" aria-label="Repository and engineer links">
+          <a href="https://github.com/prathameshlonare/aws-three-tier-iac-stack/blob/main/RCA.md" target="_blank" rel="noopener">RCA.md ↗</a>
+          <a href="https://github.com/prathameshlonare/aws-three-tier-iac-stack/blob/main/.github/workflows/terraform-ci.yml" target="_blank" rel="noopener">CI ↗</a>
+          <a href="https://prathameshlonare.me/" target="_blank" rel="noopener">Portfolio ↗</a>
+          <a href="https://github.com/prathameshlonare" target="_blank" rel="noopener">GitHub ↗</a>
+          <a href="#" class="footer-top">Top ↑</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="modal-overlay" id="image-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <p class="modal-title" id="modal-title-text">Full-resolution inspection</p>
+        <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body-content"></div>
+    </div>
+  </div>
+
+  <script src="./assets/demo.js"></script>
+</body>
+</html>

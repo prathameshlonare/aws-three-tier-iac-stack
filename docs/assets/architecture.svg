@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" role="img" aria-labelledby="archTitle archDesc">
+  <title id="archTitle">Multi-Tier AWS Web Infrastructure (Terraform IaC) Architecture</title>
+  <desc id="archDesc">Two-AZ VPC in eu-north-1 with Public ALB, Toggleable NAT Gateway, Private EC2 Auto Scaling Group with IMDSv2, Private RDS MySQL 8.0, S3 Artifacts Bucket, SSM Parameter Store, and CloudWatch Logs and Alarms to SNS.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+    </marker>
+    <style>
+      .sans { font-family: "Space Grotesk", system-ui, sans-serif; }
+      .mono { font-family: "JetBrains Mono", monospace; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="620" fill="#f8fafc"/>
+
+  <!-- VPC Boundary -->
+  <rect x="220" y="28" width="660" height="564" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="242" y="56" class="sans" font-size="14" font-weight="700" fill="#0f172a">AWS VPC (eu-north-1)  |  dev: 10.0.0.0/16  |  prod: 10.1.0.0/16</text>
+
+  <!-- Public Subnets -->
+  <rect x="240" y="76" width="620" height="146" rx="3" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1"/>
+  <text x="258" y="98" class="mono" font-size="11.5" font-weight="700" fill="#065f46">PUBLIC SUBNETS (for_each: eu-north-1a 10.0.1.0/24, eu-north-1b 10.0.2.0/24)</text>
+
+  <!-- Private Compute Subnets -->
+  <rect x="240" y="242" width="620" height="162" rx="3" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="258" y="264" class="mono" font-size="11.5" font-weight="700" fill="#1e293b">PRIVATE COMPUTE SUBNETS (eu-north-1a 10.0.11.0/24, eu-north-1b 10.0.12.0/24)</text>
+
+  <!-- Private Data Subnets -->
+  <rect x="240" y="424" width="620" height="146" rx="3" fill="#0f1419" stroke="#2c3744" stroke-width="1"/>
+  <text x="258" y="446" class="mono" font-size="11.5" font-weight="700" fill="#34d399">PRIVATE DATA SUBNETS (DB Subnet Group: eu-north-1a, eu-north-1b)</text>
+
+  <!-- Internet + IGW -->
+  <rect x="24" y="114" width="146" height="72" rx="3" fill="#0f1419" stroke="#2c3744" stroke-width="1"/>
+  <text x="97" y="146" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#f1f5f9">Internet Client</text>
+  <text x="97" y="167" text-anchor="middle" class="mono" font-size="11" fill="#34d399">HTTP :80 /health, /</text>
+
+  <!-- IGW -->
+  <rect x="190" y="128" width="56" height="44" rx="3" fill="#0f1419" stroke="#2c3744" stroke-width="1"/>
+  <text x="218" y="155" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#34d399">IGW</text>
+
+  <!-- ALB Box -->
+  <rect x="288" y="114" width="256" height="90" rx="3" fill="#ffffff" stroke="#a7f3d0" stroke-width="1"/>
+  <text x="416" y="140" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#0f172a">Application Load Balancer</text>
+  <text x="416" y="160" text-anchor="middle" class="mono" font-size="11" fill="#475569">ALB SG (:80) -> Target Group</text>
+  <text x="416" y="180" text-anchor="middle" class="mono" font-size="11" fill="#047857">Health check: GET /health (200)</text>
+
+  <!-- NAT Gateway Box -->
+  <rect x="590" y="114" width="244" height="90" rx="3" fill="#ffffff" stroke="#a7f3d0" stroke-width="1"/>
+  <text x="712" y="140" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#0f172a">Toggleable NAT + EIP</text>
+  <text x="712" y="160" text-anchor="middle" class="mono" font-size="11" fill="#475569">enable_nat_gateway (azs[0])</text>
+  <text x="712" y="180" text-anchor="middle" class="mono" font-size="11" fill="#0f172a">dev: false ($0) | live: true</text>
+
+  <!-- EC2 ASG Box -->
+  <rect x="288" y="282" width="546" height="104" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="561" y="308" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#0f172a">Private EC2 Auto Scaling Group (Amazon Linux 2023 · t3.micro)</text>
+  <text x="561" y="328" text-anchor="middle" class="mono" font-size="11.5" fill="#1e293b">EC2 SG (:80 from ALB SG only)  |  PublicIpAddress: null  |  Zero SSH (:22)</text>
+  <text x="561" y="348" text-anchor="middle" class="mono" font-size="11.5" fill="#047857">IMDSv2 required (http_tokens = required)  |  Encrypted 8 GiB gp3  |  ELB Check (180s)</text>
+  <text x="561" y="368" text-anchor="middle" class="mono" font-size="11" fill="#475569">user_data.sh.tftpl -> Python HTTP service (mitra-app.service) + SSM Session Manager</text>
+
+  <!-- RDS Box -->
+  <rect x="288" y="464" width="546" height="86" rx="3" fill="#161d24" stroke="#2c3744" stroke-width="1"/>
+  <text x="561" y="490" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#f1f5f9">Private RDS MySQL 8.0.46 (db.t3.micro · 20 GiB Encrypted gp2)</text>
+  <text x="561" y="510" text-anchor="middle" class="mono" font-size="11.5" fill="#34d399">RDS SG (:3306 from EC2 SG only)  |  publicly_accessible = false</text>
+  <text x="561" y="530" text-anchor="middle" class="mono" font-size="11" fill="#94a3b8">dev: Single-AZ ($0 Free Tier)  |  prod: Multi-AZ + 7d backups + deletion_protection</text>
+
+  <!-- Right Column AWS Managed Services -->
+  <rect x="916" y="74" width="180" height="98" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1006" y="100" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#0f172a">S3 Artifacts</text>
+  <text x="1006" y="120" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">AES256 + Versioning</text>
+  <text x="1006" y="138" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">All Public Access Blocked</text>
+  <text x="1006" y="156" text-anchor="middle" class="mono" font-size="10.5" fill="#047857">instances/&lt;id&gt;.txt</text>
+
+  <rect x="916" y="198" width="180" height="98" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1006" y="224" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#0f172a">SSM Parameter Store</text>
+  <text x="1006" y="244" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">SecureString ($0/mo)</text>
+  <text x="1006" y="262" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">random_password RDS pass</text>
+  <text x="1006" y="280" text-anchor="middle" class="mono" font-size="10.5" fill="#047857">Scoped IAM GetParameter</text>
+
+  <rect x="916" y="322" width="180" height="106" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="1006" y="348" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#0f172a">CloudWatch + SNS</text>
+  <text x="1006" y="368" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">7d App Log Group</text>
+  <text x="1006" y="386" text-anchor="middle" class="mono" font-size="10.5" fill="#475569">3 Alarms (ALB + RDS)</text>
+  <text x="1006" y="404" text-anchor="middle" class="mono" font-size="10.5" fill="#047857">SNS Alerts Topic</text>
+
+  <rect x="916" y="454" width="180" height="116" rx="3" fill="#0f1419" stroke="#2c3744" stroke-width="1"/>
+  <text x="1006" y="482" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#f1f5f9">Terraform S3 Backend</text>
+  <text x="1006" y="504" text-anchor="middle" class="mono" font-size="10.5" fill="#34d399">use_lockfile = true</text>
+  <text x="1006" y="522" text-anchor="middle" class="mono" font-size="10.5" fill="#cbd5e1">Native .tflock ($0 DDB)</text>
+  <text x="1006" y="540" text-anchor="middle" class="mono" font-size="10.5" fill="#cbd5e1">If-None-Match: *</text>
+
+  <!-- Arrows -->
+  <line x1="170" y1="150" x2="188" y2="150" stroke="#047857" stroke-width="2" marker-end="url(#arrow-accent)"/>
+  <line x1="246" y1="150" x2="286" y2="150" stroke="#047857" stroke-width="2" marker-end="url(#arrow-accent)"/>
+  <line x1="416" y1="204" x2="416" y2="280" stroke="#047857" stroke-width="2" marker-end="url(#arrow-accent)"/>
+  <line x1="561" y1="386" x2="561" y2="462" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="712" y1="282" x2="712" y2="206" stroke="#475569" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+  <!-- EC2 to S3 / SSM / CW -->
+  <path d="M 834 306 L 892 306 L 892 123 L 914 123" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M 834 328 L 892 328 L 892 247 L 914 247" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M 834 352 L 914 352" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+</svg>
